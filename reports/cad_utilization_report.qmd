@@ -1,0 +1,93 @@
+---
+title: "Longitudinal Outpatient Utilization After Coronary Artery Disease Diagnosis"
+subtitle: "An OMOP/OHDSI mixed-effects study on synthetic EHR data"
+author: "Gael Songwa"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    theme: cosmo
+    df-print: kable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(dplyr)
+root <- rprojroot::find_root(rprojroot::is_rstudio_project)
+ad  <- readRDS(file.path(root, "data", "analysis_data.rds"))
+res <- readRDS(file.path(root, "data", "model_utilization.rds"))
+```
+
+# Background
+
+This study estimates how outpatient healthcare utilization evolves over the five
+years following a diagnosis of coronary artery disease (CAD), using a longitudinal
+mixed-effects model on OMOP-formatted synthetic EHR data (Synthea, via CDMConnector
+/ DuckDB).
+
+> **Data caveat.** Synthetic EHR data with no inferential validity; a methods
+> demonstration of the OMOP/OHDSI stack and repeated-measures modelling.
+
+# Methods
+
+**Design.** Retrospective longitudinal cohort; unit of analysis = patient-year.
+
+**Cohort.** Patients with coronary arteriosclerosis (OMOP concept 317576), built
+with `generateConceptCohortSet`. Entry = first CAD diagnosis. Included if >= 1 year
+follow-up and age >= 18 at entry (implausible younger ages excluded as artifacts).
+
+**Outcome.** Count of outpatient visits (concept 9202) in each follow-up year (0-4).
+
+**Analysis (pre-specified ladder).** Poisson generalised linear mixed model. Steps:
+(1) empty model to estimate the ICC; (2) add follow-up year; (3) add a random slope,
+retained if it improved fit (LRT); (4) adjust for age and sex. Distribution family
+confirmed by an overdispersion check.
+
+# Results
+
+```{r cohort}
+data.frame(
+  Metric = c("Patients", "Patient-years", "ICC (empty model)"),
+  Value  = c(length(unique(ad$subject_id)), nrow(ad), round(res$icc, 3))
+)
+```
+
+The intraclass correlation of `r round(res$icc, 2)` confirms substantial
+between-patient clustering, justifying the mixed-effects approach. A random slope
+for follow-up year significantly improved fit and was retained, indicating patients
+differ not only in baseline utilization but in their trajectories.
+
+## Utilization trajectory
+
+![Outpatient utilization over follow-up years](trajectory.png)
+
+## Adjusted rate ratios
+
+```{r rr}
+round(res$rr_table, 3)
+```
+
+Outpatient utilization declined by approximately
+**`r round((1 - res$rr_table['followup_year','RR'])*100)`% per year**
+following CAD diagnosis (RR `r round(res$rr_table['followup_year','RR'],3)`,
+95% CI `r round(res$rr_table['followup_year','2.5 %'],3)`-
+`r round(res$rr_table['followup_year','97.5 %'],3)`), independent of age and sex.
+Utilization rose modestly with age; no significant sex difference was observed.
+
+# Interpretation
+
+Outpatient care peaks around the time of CAD diagnosis and declines steadily
+thereafter, consistent with intensive initial workup and treatment giving way to
+routine monitoring. Substantial between-patient variation in both baseline level and
+rate of decline (random intercept and slope) highlights heterogeneous care patterns.
+
+**Limitations.** Synthetic data; outpatient visits only (no inpatient/labs in this
+extract); calendar time not modelled (Synthea lifespans span decades, so time is
+measured since diagnosis).
+
+# Reproducibility
+
+OMOP CDM in DuckDB; cohort built with OHDSI `CDMConnector`/`generateConceptCohortSet`;
+environment pinned with `renv`; data-quality tests in `tests/testthat`.
+
