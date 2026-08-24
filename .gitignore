@@ -1,0 +1,20 @@
+# Data & databases never in version control
+/data/
+*.duckdb
+*.duckdb.wal
+/data-raw/
+/output/
+
+# R session & environment
+.Rhistory
+.RData
+.Rproj.user/
+.Renviron
+
+# renv: track lockfile, ignore library
+renv/library/
+renv/staging/
+
+# Quarto
+/.quarto/
+reports/*_files/
