@@ -18,3 +18,5 @@ renv/staging/
 # Quarto
 /.quarto/
 reports/*_files/
+/.quarto/
+reports/*_files/
