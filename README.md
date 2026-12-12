@@ -1,9 +1,9 @@
-# CAD Outpatient Utilization — a Longitudinal OMOP/OHDSI Study in R
+# CAD Outpatient Utilization - a Longitudinal OMOP/OHDSI Study in R
 
 A reproducible real-world-evidence study on **synthetic EHR data in the OMOP Common
 Data Model**, using the OHDSI/HADES toolchain (CDMConnector + DuckDB) and a
 longitudinal mixed-effects model. Companion to a claims-based study
-([diabetes-rwe](https://github.com/Gaelleroy/diabetes-rwe)) — this project shows the
+([diabetes-rwe](https://github.com/Gaelleroy/diabetes-rwe)) - this project shows the
 same RWE rigor on **EHR data via the industry OMOP stack**.
 
 > **Data & scope.** Synthetic Synthea EHR data mapped to OMOP CDM (via CDMConnector).
